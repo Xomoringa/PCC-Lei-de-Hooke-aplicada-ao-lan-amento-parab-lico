@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador: Lançamento Parabólico por Mola</title>
+<style>
+    :root {
+        --primary: #0056b3;
+        --primary-hover: #004494;
+        --success: #28a745;
+        --success-hover: #218838;
+        --danger: #dc3545;
+        --danger-hover: #c82333;
+        --bg-color: #f0f4f8;
+        --card-bg: #ffffff;
+        --text-main: #333333;
+    }
+
+    body {
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        text-align: center;
+        background-color: var(--bg-color);
+        color: var(--text-main);
+        margin: 0;
+        padding: 20px;
+    }
+
+    .container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        max-width: 950px;
+        margin: auto;
+    }
+
+    h2 {
+        color: var(--primary);
+        font-size: 28px;
+        margin-bottom: 20px;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    canvas {
+        background: white;
+        border: none;
+        border-radius: 12px;
+        box-shadow: 0px 8px 24px rgba(0, 0, 0, 0.15);
+        margin-bottom: 25px;
+    }
+
+    .panel-container {
+        display: flex;
+        gap: 25px;
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .card {
+        background: var(--card-bg);
+        padding: 25px;
+        border-radius: 16px;
+        box-shadow: 0px 4px 16px rgba(0, 0, 0, 0.08);
+        width: 48%;
+        box-sizing: border-box;
+    }
+
+    .controls {
+        text-align: left;
+    }
+
+    .control-group {
+        display: flex;
+        align-items: center;
+        margin-bottom: 15px;
+        justify-content: space-between;
+    }
+
+    /* O cursor pointer no label ajuda a indicar que ele é clicável se alguém reparar muito */
+    .controls label {
+        font-weight: 600;
+        font-size: 15px;
+        width: 160px;
+        user-select: none; 
+    }
+    
+    #labelAlvo {
+        cursor: default; /* Mantém o disfarce de texto comum */
+    }
+
+    .val-display {
+        width: 60px;
+        text-align: right;
+        font-family: monospace;
+        font-size: 16px;
+        font-weight: bold;
+        color: var(--primary);
+        background: #eef5ff;
+        padding: 4px 8px;
+        border-radius: 6px;
+    }
+
+    select {
+        padding: 8px 12px;
+        font-size: 14px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        width: 100%;
+        max-width: 200px;
+        cursor: pointer;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+    select:focus { border-color: var(--primary); }
+
+    input[type="range"] {
+        flex-grow: 1;
+        margin: 0 15px;
+        cursor: pointer;
+    }
+
+    .btn-container {
+        text-align: center;
+        margin-top: 25px;
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+    }
+
+    button {
+        padding: 12px 24px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        color: white;
+        transition: all 0.2s ease-in-out;
+        box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-lancar { background: var(--success); }
+    .btn-lancar:hover { background: var(--success-hover); transform: translateY(-2px); }
+    
+    .btn-limpar { background: var(--danger); }
+    .btn-limpar:hover { background: var(--danger-hover); transform: translateY(-2px); }
+    
+    .results {
+        background: #1e1e24;
+        color: #00ff66;
+        font-family: 'Courier New', Courier, monospace;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .results h3 {
+        margin-top: 0;
+        color: #ffffff;
+        border-bottom: 2px solid #333;
+        padding-bottom: 10px;
+        font-family: 'Segoe UI', Arial, sans-serif;
+        text-align: center;
+    }
+
+    .result-item {
+        display: flex;
+        justify-content: space-between;
+        font-size: 18px;
+        margin: 10px 0;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-label { color: #a0a0b0; }
+    .result-value { font-weight: bold; text-shadow: 0 0 5px rgba(0, 255, 102, 0.4); }
+
+    #outMensagem {
+        color: #ffcc00;
+        margin-top: 20px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 18px;
+        font-family: 'Segoe UI', Arial, sans-serif;
+        min-height: 24px;
+        text-shadow: none;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🎯 PCC: Lei de Hooke aplicada ao lançamento parabólico</h2>
+    
+    <canvas id="simCanvas" width="800" height="400"></canvas>
+
+    <div class="panel-container">
+        <div class="card controls">
+            <div class="control-group">
+                <label id="labelAlvo" title="Clique 3 vezes para um segredo...">Distância do Alvo:</label>
+                <select id="selectAlvo">
+                    <option value="5">Curta (5 metros)</option>
+                    <option value="10" selected>Média (10 metros)</option>
+                    <option value="15">Longa (15 metros)</option>
+                </select>
+                <div style="width: 60px;"></div> 
+            </div>
+            <div class="control-group">
+                <label>Constante k (N/m):</label>
+                <input type="range" id="inputK" min="10" max="200" step="1" value="50">
+                <span class="val-display" id="valK">50</span>
+            </div>
+            <div class="control-group">
+                <label>Deformação x (m):</label>
+                <input type="range" id="inputX" min="0.100" max="1.500" step="0.001" value="0.500">
+                <span class="val-display" id="valX">0.500</span>
+            </div>
+            <div class="control-group">
+                <label>Massa m (kg):</label>
+                <input type="range" id="inputM" min="0.1" max="5.0" step="0.1" value="1.0">
+                <span class="val-display" id="valM">1.0</span>
+            </div>
+            <div class="control-group">
+                <label>Ângulo &theta; (graus):</label>
+                <input type="range" id="inputAng" min="0" max="90" step="1" value="45">
+                <span class="val-display" id="valAng">45</span>
+            </div>
+            <div class="btn-container">
+                <button class="btn-lancar" onclick="lancar()">🚀 Lançar Projétil</button>
+                <button class="btn-limpar" onclick="limpar()">🗑️ Limpar</button>
+            </div>
+        </div>
+
+        <div class="card results">
+            <h3>Física em Tempo Real</h3>
+            <div class="result-item">
+                <span class="result-label">E. Elástica (Epe):</span>
+                <span class="result-value"><span id="outEpe">0.00</span> J</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Vel. Saída (v0):</span>
+                <span class="result-value"><span id="outV0">0.00</span> m/s</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Alcance (Eixo X):</span>
+                <span class="result-value"><span id="outAlcance">0.00</span> m</span>
+            </div>
+            <div id="outMensagem"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const scale = 35; 
+    const originX = 50;
+    const originY = 350; 
+    const g = 9.8;
+
+    let targetDistance = 10; 
+    let pastPaths = [];
+    let currentPath = [];
+    let isFlying = false;
+    let v0x = 0, v0y = 0, time = 0;
+
+    const inputK = document.getElementById('inputK');
+    const inputX = document.getElementById('inputX');
+    const inputM = document.getElementById('inputM');
+    const inputAng = document.getElementById('inputAng');
+    const selectAlvo = document.getElementById('selectAlvo');
+    const labelAlvo = document.getElementById('labelAlvo');
+
+    // LÓGICA DO EASTER EGG (ALVO SECRETO)
+    let clickCount = 0;
+    let clickTimer = null;
+
+    labelAlvo.addEventListener('click', () => {
+        clickCount++;
+        clearTimeout(clickTimer);
+        
+        if(clickCount >= 3) {
+            // Verifica se a opção já existe para não duplicar
+            let existe = Array.from(selectAlvo.options).some(opt => opt.value === "18.3");
+            if(!existe) {
+                let opt = document.createElement('option');
+                opt.value = "18.3";
+                opt.innerHTML = "🤫 Desafio Secreto (18.3 m)";
+                selectAlvo.appendChild(opt);
+                selectAlvo.value = "18.3"; // Seleciona automaticamente
+                updateUI(); // Atualiza a tela
+                
+                // Pisca o painel pra mostrar que algo mudou
+                selectAlvo.style.boxShadow = "0 0 15px #ffaa00";
+                setTimeout(() => selectAlvo.style.boxShadow = "none", 1000);
+            }
+            clickCount = 0;
+        } else {
+            clickTimer = setTimeout(() => { clickCount = 0; }, 600); // Reseta se demorar muito entre os cliques
+        }
+    });
+
+    function updateUI() {
+        document.getElementById('valK').innerText = inputK.value;
+        document.getElementById('valX').innerText = parseFloat(inputX.value).toFixed(3);
+        document.getElementById('valM').innerText = parseFloat(inputM.value).toFixed(1);
+        document.getElementById('valAng').innerText = inputAng.value;
+        targetDistance = parseFloat(selectAlvo.value);
+        drawEnvironment();
+    }
+
+    [inputK, inputX, inputM, inputAng, selectAlvo].forEach(el => el.addEventListener('input', updateUI));
+
+    function desenharNuvem(cx, cy, s) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.beginPath();
+        ctx.arc(cx, cy, 20 * s, Math.PI * 0.5, Math.PI * 1.5);
+        ctx.arc(cx + 25 * s, cy - 10 * s, 25 * s, Math.PI * 1, Math.PI * 1.8);
+        ctx.arc(cx + 50 * s, cy - 5 * s, 20 * s, Math.PI * 1.2, Math.PI * 2);
+        ctx.arc(cx + 70 * s, cy, 20 * s, Math.PI * 1.5, Math.PI * 0.5);
+        ctx.fill();
+    }
+
+    function drawEnvironment() {
+        if(isFlying) return;
+        
+        ctx.fillStyle = "#87CEEB"; 
+        ctx.fillRect(0, 0, canvas.width, originY);
+
+        ctx.beginPath();
+        ctx.arc(canvas.width - 60, 60, 35, 0, Math.PI * 2);
+        ctx.fillStyle = "#FFD700";
+        ctx.fill();
+
+        desenharNuvem(100, 80, 1.2);
+        desenharNuvem(350, 50, 0.8);
+        desenharNuvem(600, 110, 1.5);
+
+        ctx.fillStyle = "#2e8b57"; 
+        ctx.fillRect(0, originY, canvas.width, canvas.height - originY);
+
+        ctx.beginPath();
+        ctx.moveTo(0, originY);
+        ctx.lineTo(canvas.width, originY);
+        ctx.strokeStyle = "#1b5e20";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.font = "bold 11px Arial";
+        ctx.fillStyle = "#ffffff";
+        for(let i = 0; i <= 20; i++) {
+            let px = originX + (i * scale);
+            ctx.beginPath();
+            ctx.moveTo(px, originY);
+            ctx.lineTo(px, originY + 6);
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            if(i % 5 === 0) ctx.fillText(i + "m", px - 10, originY + 22);
+        }
+
+        let targetPx = originX + (targetDistance * scale);
+        ctx.beginPath();
+        ctx.arc(targetPx, originY - 5, 12, 0, Math.PI * 2);
+        
+        // Se for o alvo secreto, muda a cor pra dourado
+        if(targetDistance === 18.3) {
+            ctx.strokeStyle = "#FFD700";
+            ctx.fillStyle = "rgba(255, 215, 0, 0.5)";
+        } else {
+            ctx.strokeStyle = "red";
+            ctx.fillStyle = "rgba(255, 0, 0, 0.5)";
+        }
+        
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fill();
+        ctx.fillStyle = "black";
+        ctx.fillRect(targetPx - 2, originY - 5, 4, 10);
+
+        pastPaths.forEach(path => desenharCaminho(path, "rgba(255, 255, 255, 0.5)"));
+        if(currentPath.length > 0) desenharCaminho(currentPath, "#FF4500");
+
+        let angRad = inputAng.value * (Math.PI / 180);
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(originX + 25 * Math.cos(angRad), originY - 25 * Math.sin(angRad));
+        ctx.strokeStyle = "#333";
+        ctx.lineWidth = 6;
+        ctx.stroke();
+
+        if(!isFlying) {
+            ctx.beginPath();
+            ctx.arc(originX, originY, 6, 0, Math.PI * 2);
+            ctx.fillStyle = "#222"; 
+            ctx.fill();
+            ctx.strokeStyle = "white";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+    }
+
+    function desenharCaminho(path, color) {
+        if(path.length < 2) return;
+        ctx.beginPath();
+        ctx.moveTo(path[0].x, path[0].y);
+        for(let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3; 
+        ctx.stroke();
+    }
+
+    function lancar() {
+        if(isFlying) return;
+
+        let k = parseFloat(inputK.value);
+        let x = parseFloat(inputX.value);
+        let m = parseFloat(inputM.value);
+        let angRad = parseFloat(inputAng.value) * (Math.PI / 180);
+
+        let epe = 0.5 * k * Math.pow(x, 2);
+        let v0 = Math.sqrt((2 * epe) / m);
+
+        v0x = v0 * Math.cos(angRad);
+        v0y = v0 * Math.sin(angRad);
+
+        document.getElementById('outEpe').innerText = epe.toFixed(2);
+        document.getElementById('outV0').innerText = v0.toFixed(2);
+        document.getElementById('outAlcance').innerText = "---";
+        document.getElementById('outMensagem').innerText = "";
+
+        if(currentPath.length > 0) pastPaths.push(currentPath);
+        currentPath = [];
+        time = 0;
+        isFlying = true;
+        animar();
+    }
+
+    function animar() {
+        if(!isFlying) return;
+
+        time += 0.015; 
+
+        let atualX = v0x * time;
+        let atualY = (v0y * time) - (0.5 * g * Math.pow(time, 2));
+
+        let px = originX + (atualX * scale);
+        let py = originY - (atualY * scale);
+
+        currentPath.push({x: px, y: py});
+        drawEnvironment();
+        
+        ctx.beginPath();
+        ctx.arc(px, py, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#222";
+        ctx.fill();
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        if(atualY <= 0 && time > 0.1) {
+            isFlying = false;
+            document.getElementById('outAlcance').innerText = atualX.toFixed(2);
+            
+            let erro = Math.abs(atualX - targetDistance);
+            if(erro <= 0.4) {
+                document.getElementById('outMensagem').style.color = "#00ff66";
+                document.getElementById('outMensagem').innerText = "🎯 EXCELENTE! Alvo atingido.";
+            } else {
+                document.getElementById('outMensagem').style.color = "#ffaa00";
+                document.getElementById('outMensagem').innerText = "Ajuste a mola ou o ângulo!";
+            }
+            drawEnvironment();
+            return;
+        }
+        requestAnimationFrame(animar);
+    }
+
+    function limpar() {
+        pastPaths = [];
+        currentPath = [];
+        document.getElementById('outEpe').innerText = "0.00";
+        document.getElementById('outV0').innerText = "0.00";
+        document.getElementById('outAlcance').innerText = "0.00";
+        document.getElementById('outMensagem').innerText = "";
+        isFlying = false;
+        drawEnvironment();
+    }
+
+    updateUI();
+</script>
+
+</body>
+</html>
